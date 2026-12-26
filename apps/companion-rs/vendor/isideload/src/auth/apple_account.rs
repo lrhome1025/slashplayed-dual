@@ -52,7 +52,23 @@ const LOGIN_RESTART_WAIT: u32 = 5;
 // 2026-12-21 GrandSlam refuses many new ones with -29004, at random, and keeps refusing the same ones: of 55
 // made on 2026-12-24, 21 were refused, on every server tried, and none changed its answer. It does so at SRP
 // init, before anything made from the password is sent, so trying again can't count toward locking the account.
-const LOGIN_IDENTITIES: u32 = 6;
+const LOGIN_IDENTITIES: u32 = 20;
+
+/// Since 2026-12-25 Apple answers GrandSlam's `init` with -20970 ("Your account information was
+/// entered incorrectly") when the request doesn't name the app it comes from, before checking the
+/// account or password.
+fn app_headers() -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    headers.insert(
+        "X-Apple-I-Client-Bundle-Id",
+        HeaderValue::from_static("com.strawdynamics.slashplayed"),
+    );
+    headers.insert(
+        "X-Apple-Client-App-Name",
+        HeaderValue::from_static("Slashplayed"),
+    );
+    headers
+}
 
 /// Slashplayed: one SRP exchange's end: Apple's answer, GrandSlam unavailable for its "complete", or the
 /// anisette identity refused at its init.
@@ -907,7 +923,7 @@ impl AppleAccount {
 
         debug!("Sending proof login request");
 
-        let mut close_headers = HeaderMap::new();
+        let mut close_headers = app_headers();
         close_headers.insert("Connection", HeaderValue::from_static("close"));
 
         let sent = self
@@ -1119,7 +1135,7 @@ impl AppleAccount {
 
         Ok(self
             .grandslam_client
-            .plist_request(gs_service_url, &req1, None, self.err_429_retries, true)
+            .plist_request(gs_service_url, &req1, Some(app_headers()), self.err_429_retries, true)
             .await
             .context("Failed to send initial login request")?)
     }

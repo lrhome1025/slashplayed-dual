@@ -1,0 +1,51 @@
+name: Build Windows slashplayed-cli (Apple -20970 fix)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/apple-signin-20970"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-cli:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      OPENSSL_SRC_PERL: C:\Strawberry\perl\bin\perl.exe
+      PYTHON: python
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure scripts are executable
+        run: find scripts apps -name '*.sh' -exec chmod +x {} +
+
+      - name: Install rustup
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe"
+          "$RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-toolchain none --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch zsign source
+        run: scripts/build-zsign.sh source
+
+      - name: Build slashplayed-cli.exe
+        working-directory: apps/companion-rs
+        run: cargo build --release --locked --bin slashplayed-cli --target x86_64-pc-windows-msvc
+
+      - name: Upload slashplayed-cli.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: slashplayed-cli-windows-fixed
+          path: apps/companion-rs/target/x86_64-pc-windows-msvc/release/slashplayed-cli.exe
+          if-no-files-found: error
+          retention-days: 14
