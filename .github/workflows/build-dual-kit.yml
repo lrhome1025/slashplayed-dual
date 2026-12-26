@@ -1,0 +1,79 @@
+name: Build DualLayout v1.15.0 Device Kit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+env:
+  RUSTUP_VERSION: 1.29.2
+  RUSTUP_SHA256: f7c7e11eb2e07f006e532a8aaac77b32f4527d305ac386c0c633ca6133d35ca9
+
+jobs:
+  build-kit:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure scripts are executable
+        run: find scripts apps shims addon -name '*.sh' -exec chmod +x {} +
+
+      - name: Select Xcode 27
+        run: |
+          set -euo pipefail
+          if [ -d "/Applications/Xcode_27.1.app" ]; then
+            XCODE_APP="/Applications/Xcode_27.1.app"
+          else
+            XCODE_APP="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode.app 2>/dev/null | head -n 1)"
+          fi
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Install rustup
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/rustup-init" \
+            "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/aarch64-apple-darwin/rustup-init"
+          echo "$RUSTUP_SHA256  $RUNNER_TEMP/rustup-init" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/rustup-init"
+          "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain none --no-modify-path
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Build idevice (visionOS)
+        run: scripts/build-idevice.sh xros
+
+      - name: Build idevice (iOS)
+        run: scripts/build-idevice.sh ios
+
+      - name: Fetch start screen font
+        run: scripts/fetch-font.sh
+
+      - name: Build spapple (visionOS)
+        run: scripts/build-spapple.sh xros
+
+      - name: Build spapple (iOS)
+        run: scripts/build-spapple.sh ios
+
+      - name: Build device resources (shims, launcher, JIT helper, tunnel, icons)
+        run: apps/companion/bundle-resources.sh --build build/kit-resources
+
+      - name: Assemble DualLayout-1.15.0-kit.zip
+        run: |
+          set -euo pipefail
+          scripts/release/device-kit.sh build/kit-resources build/DualLayout-1.15.0-kit.zip
+          shasum -a 256 build/DualLayout-1.15.0-kit.zip | tee build/DualLayout-1.15.0-kit.zip.sha256
+
+      - name: Upload DualLayout-1.15.0-kit.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: DualLayout-1.15.0-kit
+          path: |
+            build/DualLayout-1.15.0-kit.zip
+            build/DualLayout-1.15.0-kit.zip.sha256
+          retention-days: 30

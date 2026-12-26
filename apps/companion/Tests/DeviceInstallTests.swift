@@ -101,7 +101,7 @@ final class DeviceInstallTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: game) }
         func place(hover: Bool) -> (ok: Bool, line: String) {
             var line: NSString?
-            let ok = sp_addons_place(addons.path, game.path, hover, &line)
+            let ok = sp_addons_place(addons.path, game.path, "forever", hover, &line)
             return (ok, (line as String?) ?? "")
         }
         let movie = game.appending(path: "Interface/AddOns/SPMovie/SPMovie.lua")
@@ -122,7 +122,7 @@ final class DeviceInstallTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: movie), try Data(contentsOf: addons.appending(path: "SPMovie/SPMovie.lua")))
         // An app without them says so.
         var line: NSString?
-        XCTAssertFalse(sp_addons_place(game.appending(path: "none").path, game.path, false, &line))
+        XCTAssertFalse(sp_addons_place(game.appending(path: "none").path, game.path, "forever", false, &line))
         XCTAssertTrue((line as String?)?.contains("FAILED SPMovie/SPMovie.toc (not in the app)") == true, "\(String(describing: line))")
     }
 

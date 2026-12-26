@@ -38,6 +38,7 @@ case $SP_PLATFORM in
     _plat=iPhoneOS; _family='<integer>1</integer><integer>2</integer>'; SP_SUFFIX=-ios
     _keys='<key>UILaunchScreen</key><dict/><key>UIStatusBarHidden</key><true/>'
     _keys="$_keys<key>UISupportedInterfaceOrientations~iphone</key><array><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>"
+    _keys="$_keys<key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>"
     _keys="$_keys<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array><key>CFBundleIconName</key><string>AppIcon</string></dict></dict>"
     _keys="$_keys<key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string><string>AppIcon76x76</string></array><key>CFBundleIconName</key><string>AppIcon</string></dict></dict>"
     # A game, with Game Mode (less background work, lower Bluetooth latency for a controller and AirPods),

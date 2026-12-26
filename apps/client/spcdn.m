@@ -957,17 +957,29 @@ NSString *sp_flavor_info(NSString *product) {
     return [NSString stringWithFormat:@"Product Flavor!STRING:0\n%@\n", product];
 }
 
-BOOL sp_addons_place(NSString *addons, NSString *game, BOOL hover, NSString **line) {
+BOOL sp_addons_place(NSString *addons, NSString *game, NSString *flavor, BOOL hover, NSString **line) {
     NSFileManager *fm = NSFileManager.defaultManager;
     NSMutableArray<NSString *> *written = [NSMutableArray array], *failed = [NSMutableArray array];
     NSUInteger same = 0;
-    for (NSString *name in hover ? @[@"SPMovie", @"SPHover"] : @[@"SPMovie", @"SPKeyboard"])
-        for (NSString *ext in @[@"toc", @"lua"]) {
+    NSMutableArray<NSString *> *names = [NSMutableArray arrayWithObject:@"SPMovie"];
+    if (hover) [names addObject:@"SPHover"];
+    else [names addObject:@"SPKeyboard"];
+    // Touch bars use Forever's API and TOC, so carrying them in the app doesn't install them into other games.
+    if ([flavor isEqualToString:@"forever"]) [names addObject:@"SPTouchBars"];
+    for (NSString *name in names)
+        for (NSString *ext in ([name isEqualToString:@"SPTouchBars"] ? @[@"toc", @"lua", @"tga"] : @[@"toc", @"lua"])) {
             NSString *file = [NSString stringWithFormat:@"%@/%@.%@", name, name, ext];
             NSData *bytes = [NSData dataWithContentsOfFile:[addons stringByAppendingPathComponent:file]];
             if (!bytes) {
                 [failed addObject:[file stringByAppendingString:@" (not in the app)"]];
                 continue;
+            }
+            // Keep the character's saved spell assignments untouched in Classic.
+            if ([name isEqualToString:@"SPTouchBars"] && [ext isEqualToString:@"lua"] &&
+                ![NSUserDefaults.standardUserDefaults boolForKey:@"sp_mobile_six"]) {
+                NSMutableData *classic = [[@"do return end\n" dataUsingEncoding:NSUTF8StringEncoding] mutableCopy];
+                [classic appendData:bytes];
+                bytes = classic;
             }
             NSString *dest = [game stringByAppendingPathComponent:[@"Interface/AddOns" stringByAppendingPathComponent:file]];
             if ([[NSData dataWithContentsOfFile:dest] isEqualToData:bytes]) {
