@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           ls -d /Applications/Xcode*.app || true
-          XCODE_APP="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)"
+          XCODE_APP="$( (ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null || true) | sort -V | tail -n 1 )"
           echo "Using Xcode: $XCODE_APP"
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
