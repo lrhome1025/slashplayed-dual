@@ -11,10 +11,11 @@ permissions:
 env:
   RUSTUP_VERSION: 1.29.2
   RUSTUP_SHA256: f7c7e11eb2e07f006e532a8aaac77b32f4527d305ac386c0c633ca6133d35ca9
+  SP_PLATFORMS: ios
 
 jobs:
   build-kit:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - name: Checkout repository
@@ -23,17 +24,15 @@ jobs:
       - name: Ensure scripts are executable
         run: find scripts apps shims addon -name '*.sh' -exec chmod +x {} +
 
-      - name: Select Xcode 27
+      - name: Select newest Xcode
         run: |
           set -euo pipefail
-          if [ -d "/Applications/Xcode_27.1.app" ]; then
-            XCODE_APP="/Applications/Xcode_27.1.app"
-          else
-            XCODE_APP="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode.app 2>/dev/null | head -n 1)"
-          fi
+          ls -d /Applications/Xcode*.app || true
+          XCODE_APP="$(ls -d /Applications/Xcode_27*.app /Applications/Xcode_26*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)"
           echo "Using Xcode: $XCODE_APP"
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
+          xcodebuild -showsdks
 
       - name: Install rustup
         run: |
@@ -45,22 +44,16 @@ jobs:
           "$RUNNER_TEMP/rustup-init" -y --profile minimal --default-toolchain none --no-modify-path
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
-      - name: Build idevice (visionOS)
-        run: scripts/build-idevice.sh xros
-
       - name: Build idevice (iOS)
         run: scripts/build-idevice.sh ios
 
       - name: Fetch start screen font
         run: scripts/fetch-font.sh
 
-      - name: Build spapple (visionOS)
-        run: scripts/build-spapple.sh xros
-
       - name: Build spapple (iOS)
         run: scripts/build-spapple.sh ios
 
-      - name: Build device resources (shims, launcher, JIT helper, tunnel, icons)
+      - name: Build iOS device resources (shims, launcher, JIT helper, tunnel, icons)
         run: apps/companion/bundle-resources.sh --build build/kit-resources
 
       - name: Assemble DualLayout-1.15.0-kit.zip

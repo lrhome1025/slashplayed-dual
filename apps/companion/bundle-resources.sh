@@ -49,7 +49,7 @@ if [ "$MODE" != install ]; then
 # A re-run starts each platform's folder over, and the marker goes until the builds all succeed, so the
 # install phase never takes a failed or half-done build phase's output.
 rm -f "$STAGE/.built"
-for p in xros ios; do
+for p in ${SP_PLATFORMS:-xros ios}; do
   rm -rf "${STAGE:?}/$p" && mkdir -p "$STAGE/$p/licenses"
   cp "$ROOT/work/idevice/$p/licenses/idevice.txt" "$ROOT/work/idevice/$p/licenses/rust-std.html" "$STAGE/$p/licenses/"
   cp "$ROOT/work/spapple/$p/licenses/spapple.txt" "$STAGE/$p/licenses/"
@@ -77,7 +77,7 @@ shims() {
   cp "$ROOT/build/$1"/*.dylib "$ROOT/build/$1/exports.json" "$ROOT/shims/generated/rewrite-map.txt" "$STAGE/$1/"
   [ "$(ls "$STAGE/$1"/*.dylib | wc -l)" -gt 0 ] || { echo "no shim dylibs for $1 in build/$1" >&2; exit 1; }
 }
-for p in xros ios; do
+for p in ${SP_PLATFORMS:-xros ios}; do
   job "shims-$p" shims $p
   job "launcher-$p" env SP_PLATFORM=$p sh "$ROOT/apps/client/build-launcher.sh" "$STAGE/$p/slashplayed"
   job "helper-$p" env SP_PLATFORM=$p sh "$ROOT/apps/client/build-helper.sh" "$STAGE/$p/SPJitHelper"
