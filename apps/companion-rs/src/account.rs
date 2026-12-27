@@ -35,7 +35,7 @@ use crate::flow::{Event, Frontend, Wait};
 /// iloader 2.4.1's default: a server backed by Apple's Mac ADI. The Android-ADI servers (ani.sidestore.io,
 /// ani.stikstore.app, ani.jkcoxson.com) have been refused with GSA -80045 since about 2026-10-12
 /// (research/isideload/README.md, "Anisette"). --anisette names another, such as one you run yourself.
-pub const DEFAULT_ANISETTE: &str = "https://mac-ani.jkcoxson.com";
+pub const DEFAULT_ANISETTE: &str = "https://ani.iloader.app";
 
 /// Shown (Wait::AppleBusy) from the first time in a sign-in that isideload waits out a busy GrandSlam (issue
 /// #188: it answers 502/503/504 now and then; isideload resends what's safe to and starts the rest over, for up

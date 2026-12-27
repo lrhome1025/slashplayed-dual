@@ -83,8 +83,21 @@ pub async fn fetch(path: Option<&Path>) -> Result<(Vec<u8>, String), Report> {
         let sha = hex::encode(Sha256::digest(&bytes));
         return Ok((bytes, format!("{} (SHA-256 {sha})", p.display())));
     }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            for name in ["DualLayout-1.15.0-kit.zip", ASSET] {
+                let local = dir.join(name);
+                if local.is_file() {
+                    let bytes = std::fs::read(&local)
+                        .map_err(|e| report!("couldn't read the kit {}: {e}", local.display()))?;
+                    let sha = hex::encode(Sha256::digest(&bytes));
+                    return Ok((bytes, format!("{} (SHA-256 {sha})", local.display())));
+                }
+            }
+        }
+    }
     let Some(want) = pinned_sha256() else {
-        bail!("this build has no device kit pinned: run slashplayed-cli with --kit <{ASSET}>");
+        bail!("this build has no device kit pinned: place DualLayout-1.15.0-kit.zip beside Slashplayed Companion.exe");
     };
     let tag = release_tag();
     let url = format!("https://github.com/{REPO}/releases/download/{tag}/{ASSET}");

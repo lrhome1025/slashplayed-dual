@@ -1,4 +1,4 @@
-name: Build Windows slashplayed-cli (Apple -20970 fix)
+name: Build Windows Slashplayed Companion GUI (DualLayout + -20970 fix)
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build-windows-cli:
+  build-windows-gui:
     runs-on: windows-latest
     timeout-minutes: 30
     defaults:
@@ -38,14 +38,19 @@ jobs:
       - name: Fetch zsign source
         run: scripts/build-zsign.sh source
 
-      - name: Build slashplayed-cli.exe
+      - name: Build Slashplayed Companion GUI
         working-directory: apps/companion-rs
-        run: cargo build --release --locked --bin slashplayed-cli --target x86_64-pc-windows-msvc
+        run: cargo build --release --locked --bin slashplayed-companion --target x86_64-pc-windows-msvc
 
-      - name: Upload slashplayed-cli.exe
+      - name: Stage Slashplayed Companion.exe
+        run: |
+          mkdir -p "$RUNNER_TEMP/gui-out"
+          cp "apps/companion-rs/target/x86_64-pc-windows-msvc/release/slashplayed-companion.exe" "$RUNNER_TEMP/gui-out/Slashplayed Companion.exe"
+
+      - name: Upload Slashplayed Companion.exe
         uses: actions/upload-artifact@v4
         with:
-          name: slashplayed-cli-windows-fixed
-          path: apps/companion-rs/target/x86_64-pc-windows-msvc/release/slashplayed-cli.exe
+          name: Slashplayed-Companion-Windows-GUI
+          path: ${{ runner.temp }}/gui-out/Slashplayed Companion.exe
           if-no-files-found: error
           retention-days: 14
