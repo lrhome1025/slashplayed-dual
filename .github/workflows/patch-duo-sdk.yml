@@ -1,0 +1,62 @@
+name: Patch DualLayout Kit for iPhone Duo Fullscreen (SDK 27.1)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/apple-signin-20970"]
+    paths: [".github/workflows/patch-duo-sdk.yml"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  patch-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download DualLayout-1.15.0-kit from build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/in /tmp/out
+          gh run download 51969571904 --repo "${{ github.repository }}" -n DualLayout-1.15.0-kit -D /tmp/in
+          ls -la /tmp/in
+
+      - name: Patch Mach-O LC_BUILD_VERSION SDK to 27.1.0
+        run: |
+          python3 - <<'PY'
+          import struct, zipfile
+
+          SRC = "/tmp/in/DualLayout-1.15.0-kit.zip"
+          DST = "/tmp/out/DualLayout-1.15.0-kit.zip"
+          TARGET_SDK = (27 << 16) | (1 << 8) | 0  # 27.1.0
+
+          patched_count = 0
+          with zipfile.ZipFile(SRC, "r") as zin, zipfile.ZipFile(DST, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+              for info in zin.infolist():
+                  data = bytearray(zin.read(info.filename))
+                  if len(data) >= 32 and struct.unpack_from("<I", data, 0)[0] == 0xfeedfacf:
+                      ncmds = struct.unpack_from("<I", data, 16)[0]
+                      off = 32
+                      for _ in range(ncmds):
+                          cmd, cmdsize = struct.unpack_from("<II", data, off)
+                          if cmd == 0x32:  # LC_BUILD_VERSION
+                              struct.pack_into("<I", data, off + 16, TARGET_SDK)
+                              patched_count += 1
+                          off += cmdsize
+                  zout.writestr(info, bytes(data))
+
+          print(f"Patched {patched_count} Mach-O LC_BUILD_VERSION entries to SDK 27.1.0")
+          assert patched_count >= 20, f"Expected >= 20 patched binaries, got {patched_count}"
+          PY
+          sha256sum /tmp/out/DualLayout-1.15.0-kit.zip | tee /tmp/out/DualLayout-1.15.0-kit.zip.sha256
+
+      - name: Upload DualLayout-1.15.0-kit (iPhone Duo Fullscreen)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DualLayout-1.15.0-kit-DuoFullscreen
+          path: |
+            /tmp/out/DualLayout-1.15.0-kit.zip
+            /tmp/out/DualLayout-1.15.0-kit.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
